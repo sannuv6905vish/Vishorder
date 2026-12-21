@@ -1,3 +1,4 @@
+import asyncio
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo, Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from app.config import settings
@@ -14,6 +15,7 @@ def main():
         raise RuntimeError("Set BOT_TOKEN in .env")
     app = Application.builder().token(settings.bot_token).build()
     app.add_handler(CommandHandler("start", start))
+    asyncio.set_event_loop(asyncio.new_event_loop())
     app.run_polling()
 
 if __name__ == "__main__":
