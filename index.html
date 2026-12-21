@@ -1,21 +1,35 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Myntra Bulk Manager</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{font-family:Arial,sans-serif;color:#202033;background:#f4f5fb}
-body{margin:0;padding:16px}.top{font-size:22px;font-weight:700;margin:10px 0 18px}
+body{margin:0;padding:16px}
+.top{font-size:22px;font-weight:700;margin:10px 0 18px}
 .tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}
-button{border:0;border-radius:12px;padding:12px 15px;background:#e8eaf5;color:#34344a;font-weight:700}
+button{border:0;border-radius:10px;padding:11px 13px;background:#e8eaf5;color:#34344a;font-weight:700;cursor:pointer;margin:3px}
 button.active,.primary{background:#6047e8;color:white}
 .card{background:white;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #17204412}
 input,select{box-sizing:border-box;width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d8dbea;border-radius:10px;font-size:15px}
-.item{padding:10px;border-bottom:1px solid #eee;overflow-wrap:anywhere}.muted{color:#777;font-size:13px}
-</style></head>
+.item{padding:13px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+.muted{color:#777;font-size:13px;margin-top:5px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold;background:#eee;color:#555}
+.connected{background:#e2f7e9;color:#16783b}
+.paused{background:#fff1d6;color:#966000}
+.disconnected{background:#eee;color:#666}
+.actions{margin-top:8px}
+.actions button{font-size:12px;padding:8px 11px}
+.note{font-size:13px;color:#777;line-height:1.5}
+</style>
+</head>
 <body>
+
 <div class="top">Myntra Bulk Manager</div>
+
 <div class="tabs">
 <button class="active" onclick="show('accounts',this)">👤 Accounts</button>
 <button onclick="show('products',this)">🔗 Products</button>
@@ -23,25 +37,261 @@ input,select{box-sizing:border-box;width:100%;padding:13px;margin:6px 0 12px;bor
 <button onclick="show('addresses',this)">📍 Addresses</button>
 <button onclick="show('orders',this)">📦 Orders</button>
 </div>
-<div id="content" class="card">Loading…</div>
+
+<div id="content" class="card">Loading...</div>
+
 <script>
-const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const headers=()=>({'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||''});
-async function api(path,opts={}){let r=await fetch('/api'+path,{...opts,headers:{...headers(),...(opts.headers||{})}});let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function show(tab,btn){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));btn?.classList.add('active');let c=document.getElementById('content');c.innerHTML='Loading…';
-try{
-if(tab==='accounts'){let a=await api('/accounts');c.innerHTML=`<h3>Register account</h3><input id="label" placeholder="Account label"><input id="last4" maxlength="4" placeholder="Optional phone last 4 digits"><button class="primary" onclick="addAccount()">Add account</button><h3>Accounts (${a.length})</h3>${a.map(x=>`<div class="item"><b>${esc(x.label)}</b> · ${esc(x.status)}<div class="muted">ID ${x.id} · •••• ${esc(x.phone_last4)}</div></div>`).join('')||'No accounts yet'}`}
-if(tab==='products'){let a=await api('/products');c.innerHTML=`<h3>Add product URL</h3><input id="url" placeholder="https://www.myntra.com/..."><input id="title" placeholder="Product name (optional)"><button class="primary" onclick="addProduct()">Save product</button><h3>Products (${a.length})</h3>${a.map(x=>`<div class="item"><b>${esc(x.title||'Product')}</b><div class="muted">${esc(x.url)}</div></div>`).join('')||'No products yet'}`}
-if(tab==='carts'){let a=await api('/carts');c.innerHTML=`<h3>Saved cart records</h3><p class="muted">Records are references for planning; this app does not read or modify a Myntra checkout cart.</p><input id="cname" placeholder="Cart name"><input id="cid" type="number" placeholder="Registered account ID"><input id="curl" placeholder="Myntra product URL"><button class="primary" onclick="addCart()">Save cart record</button>${a.map(x=>`<div class="item">${esc(x.name)} · Account ${x.account_id}<div class="muted">${esc(x.product_url)}</div></div>`).join('')}`}
-if(tab==='addresses'){let a=await api('/addresses');c.innerHTML=`<h3>Saved address references</h3><p class="muted">Save a label/reference only. Do not enter a full home address or sensitive personal details here.</p><input id="aname" placeholder="Address label"><input id="aid" type="number" placeholder="Registered account ID"><input id="aref" placeholder="Optional provider reference"><button class="primary" onclick="addAddress()">Save reference</button>${a.map(x=>`<div class="item">${esc(x.name)} · Account ${x.account_id}</div>`).join('')}`}
-if(tab==='orders'){let a=await api('/orders');c.innerHTML=`<h3>Create tracking record</h3><input id="oid" type="number" placeholder="Registered account ID"><input id="ourl" placeholder="Myntra product URL"><select id="pay"><option>COD</option><option>UPI</option></select><button class="primary" onclick="addOrder()">Create record</button><h3>Order history (${a.length})</h3>${a.map(x=>`<div class="item">#${x.id} · ${esc(x.status)} · ${esc(x.payment_preference)}<div class="muted">${esc(x.product_url)}</div></div>`).join('')||'No records yet'}`}
-}catch(e){c.innerHTML='<b>Error:</b> '+esc(e.message)}
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const headers=()=>({
+ 'Content-Type':'application/json',
+ 'X-Telegram-Init-Data':tg?.initData||''
+});
+
+async function api(path,opts={}){
+ const r=await fetch('/api'+path,{
+  ...opts,
+  headers:{...headers(),...(opts.headers||{})}
+ });
+ let d={};
+ try{d=await r.json()}catch(e){}
+ if(!r.ok)throw Error(d.detail||'Request failed');
+ return d;
 }
-async function addAccount(){try{await api('/accounts',{method:'POST',body:JSON.stringify({label:label.value,phone_last4:last4.value})});show('accounts',document.querySelector('.tabs button'))}catch(e){alert(e.message)}}
-async function addProduct(){try{await api('/products',{method:'POST',body:JSON.stringify({url:url.value,title:title.value})});show('products',document.querySelectorAll('.tabs button')[1])}catch(e){alert(e.message)}}
-async function addCart(){try{await api('/carts',{method:'POST',body:JSON.stringify({name:cname.value,account_id:+cid.value,product_url:curl.value})});show('carts',document.querySelectorAll('.tabs button')[2])}catch(e){alert(e.message)}}
-async function addAddress(){try{await api('/addresses',{method:'POST',body:JSON.stringify({name:aname.value,account_id:+aid.value,provider_reference:aref.value})});show('addresses',document.querySelectorAll('.tabs button')[3])}catch(e){alert(e.message)}}
-async function addOrder(){try{await api('/orders',{method:'POST',body:JSON.stringify({account_id:+oid.value,product_url:ourl.value,payment_preference:pay.value})});show('orders',document.querySelectorAll('.tabs button')[4])}catch(e){alert(e.message)}}
+
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;',
+  '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function statusClass(s){
+ if(s==='active')return 'connected';
+ if(s==='paused')return 'paused';
+ return 'disconnected';
+}
+
+function statusLabel(s){
+ if(s==='active')return 'Active';
+ if(s==='paused')return 'Paused';
+ return 'Disconnected';
+}
+
+async function show(tab,btn){
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+ btn?.classList.add('active');
+
+ const c=document.getElementById('content');
+ c.innerHTML='Loading...';
+
+ try{
+  if(tab==='accounts'){
+   const a=await api('/accounts');
+
+   c.innerHTML=`
+   <h3>Register Account</h3>
+   <input id="label" placeholder="Account label (e.g. Account 1)">
+   <input id="last4" maxlength="4" inputmode="numeric" placeholder="Optional phone last 4 digits">
+   <button class="primary" onclick="addAccount()">+ Add Account</button>
+
+   <p class="note">Add account details for your internal dashboard. Do not enter OTP, password, session cookies or authentication tokens.</p>
+
+   <h3>Accounts (${a.length})</h3>
+
+   ${a.map(x=>`
+    <div class="item">
+     <b>${esc(x.label)}</b>
+     <span class="status ${statusClass(x.status)}">${statusLabel(x.status)}</span>
+     <div class="muted">Account ID: ${x.id} · Phone: •••• ${esc(x.phone_last4||'----')}</div>
+     <div class="actions">
+      <button onclick="editAccount(${x.id},'${esc(x.label)}','${esc(x.phone_last4||'')}')">Edit</button>
+      <button onclick="toggleAccount(${x.id},'${esc(x.status)}')">
+       ${x.status==='paused'?'Resume':'Pause'}
+      </button>
+     </div>
+    </div>
+   `).join('')||'<p class="muted">No accounts added yet.</p>'}
+   `;
+  }
+
+  if(tab==='products'){
+   const a=await api('/products');
+   c.innerHTML=`
+   <h3>Add Product URL</h3>
+   <input id="url" placeholder="https://www.myntra.com/...">
+   <input id="title" placeholder="Product name (optional)">
+   <button class="primary" onclick="addProduct()">Save Product</button>
+   <h3>Products (${a.length})</h3>
+   ${a.map(x=>`
+    <div class="item"><b>${esc(x.title||'Product')}</b>
+    <div class="muted">${esc(x.url)}</div></div>
+   `).join('')||'No products yet'}
+   `;
+  }
+
+  if(tab==='carts'){
+   const a=await api('/carts');
+   c.innerHTML=`
+   <h3>Saved Cart Records</h3>
+   <p class="note">These are planning references only. This app does not read or modify a Myntra checkout cart.</p>
+   <input id="cname" placeholder="Cart name">
+   <input id="cid" type="number" placeholder="Registered account ID">
+   <input id="curl" placeholder="Myntra product URL">
+   <button class="primary" onclick="addCart()">Save Cart Record</button>
+   ${a.map(x=>`
+    <div class="item">${esc(x.name)} · Account ${x.account_id}
+    <div class="muted">${esc(x.product_url)}</div></div>
+   `).join('')}
+   `;
+  }
+
+  if(tab==='addresses'){
+   const a=await api('/addresses');
+   c.innerHTML=`
+   <h3>Saved Address References</h3>
+   <p class="note">Save a label/reference only. Do not enter a full address or payment details.</p>
+   <input id="aname" placeholder="Address label">
+   <input id="aid" type="number" placeholder="Registered account ID">
+   <input id="aref" placeholder="Optional provider reference">
+   <button class="primary" onclick="addAddress()">Save Reference</button>
+   ${a.map(x=>`
+    <div class="item">${esc(x.name)} · Account ${x.account_id}</div>
+   `).join('')}
+   `;
+  }
+
+  if(tab==='orders'){
+   const a=await api('/orders');
+   c.innerHTML=`
+   <h3>Create Tracking Record</h3>
+   <input id="oid" type="number" placeholder="Registered account ID">
+   <input id="ourl" placeholder="Myntra product URL">
+   <select id="pay"><option>COD</option><option>UPI</option></select>
+   <button class="primary" onclick="addOrder()">Create Record</button>
+   <h3>Order History (${a.length})</h3>
+   ${a.map(x=>`
+    <div class="item">#${x.id} · ${esc(x.status)} · ${esc(x.payment_preference)}
+    <div class="muted">${esc(x.product_url)}</div></div>
+   `).join('')||'No records yet'}
+   `;
+  }
+
+ }catch(e){
+  c.innerHTML='<b>Error:</b> '+esc(e.message);
+ }
+}
+
+async function addAccount(){
+ try{
+  const label=document.getElementById('label').value.trim();
+  const phone_last4=document.getElementById('last4').value.trim();
+
+  if(!label)return alert('Enter account label');
+  if(phone_last4&&!/^[0-9]{4}$/.test(phone_last4))
+   return alert('Enter exactly 4 digits');
+
+  await api('/accounts',{
+   method:'POST',
+   body:JSON.stringify({label,phone_last4})
+  });
+  show('accounts',document.querySelector('.tabs button'));
+ }catch(e){alert(e.message)}
+}
+
+async function editAccount(id,oldLabel,oldLast4){
+ const label=prompt('Enter account label:',oldLabel);
+ if(label===null)return;
+ const phone_last4=prompt('Enter last 4 phone digits:',oldLast4);
+ if(phone_last4===null)return;
+
+ if(!label.trim())return alert('Account label is required');
+ if(phone_last4&&!/^[0-9]{4}$/.test(phone_last4))
+  return alert('Enter exactly 4 digits');
+
+ try{
+  await api('/accounts/'+id,{
+   method:'PATCH',
+   body:JSON.stringify({
+    label:label.trim(),
+    phone_last4:phone_last4.trim()
+   })
+  });
+  show('accounts',document.querySelector('.tabs button'));
+ }catch(e){alert(e.message)}
+}
+
+async function toggleAccount(id,currentStatus){
+ const nextStatus=currentStatus==='paused'?'active':'paused';
+ if(!confirm('Change account status to '+nextStatus+'?'))return;
+
+ try{
+  await api('/accounts/'+id+'/status',{
+   method:'PATCH',
+   body:JSON.stringify({status:nextStatus})
+  });
+  show('accounts',document.querySelector('.tabs button'));
+ }catch(e){alert(e.message)}
+}
+
+async function addProduct(){
+ try{
+  await api('/products',{
+   method:'POST',
+   body:JSON.stringify({
+    url:document.getElementById('url').value,
+    title:document.getElementById('title').value
+   })
+  });
+  show('products',document.querySelectorAll('.tabs button')[1]);
+ }catch(e){alert(e.message)}
+}
+
+async function addCart(){
+ try{
+  await api('/carts',{
+   method:'POST',
+   body:JSON.stringify({
+    name:document.getElementById('cname').value,
+    account_id:+document.getElementById('cid').value,
+    product_url:document.getElementById('curl').value
+   })
+  });
+  show('carts',document.querySelectorAll('.tabs button')[2]);
+ }catch(e){alert(e.message)}
+}
+
+async function addAddress(){
+ try{
+  await api('/addresses',{
+   method:'POST',
+   body:JSON.stringify({
+    name:document.getElementById('aname').value,
+    account_id:+document.getElementById('aid').value,
+    provider_reference:document.getElementById('aref').value
+   })
+  });
+  show('addresses',document.querySelectorAll('.tabs button')[3]);
+ }catch(e){alert(e.message)}
+}
+
+async function addOrder(){
+ try{
+  await api('/orders',{
+   method:'POST',
+   body:JSON.stringify({
+    account_id:+document.getElementById('oid').value,
+    product_url:document.getElementById('ourl').value,
+    payment_preference:document.getElementById('pay').value
+   })
+  });
+  show('orders',document.querySelectorAll('.tabs button')[4]);
+ }catch(e){alert(e.message)}
+}
+
 show('accounts',document.querySelector('.tabs button'));
-</script></body></html>
+</script>
+</body>
+</html>
