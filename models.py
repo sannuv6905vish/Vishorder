@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 from sqlalchemy import String, Integer, DateTime, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -6,13 +7,24 @@ from app.db import Base
 def now():
     return datetime.now(timezone.utc)
 
+
 class Account(Base):
     __tablename__ = "accounts"
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     label: Mapped[str] = mapped_column(String(80))
     phone_last4: Mapped[str] = mapped_column(String(4), default="")
-    status: Mapped[str] = mapped_column(String(24), default="active")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    status: Mapped[str] = mapped_column(String(24), default="disconnected")
+    login_method: Mapped[str] = mapped_column(
+        String(30), default="manual"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, onupdate=now
+    )
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -22,6 +34,7 @@ class Product(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
+
 class SavedCart(Base):
     __tablename__ = "saved_carts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -30,13 +43,14 @@ class SavedCart(Base):
     product_url: Mapped[str] = mapped_column(Text)
     notes: Mapped[str] = mapped_column(Text, default="")
 
+
 class SavedAddress(Base):
     __tablename__ = "saved_addresses"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
     account_id: Mapped[int] = mapped_column(Integer)
     provider_reference: Mapped[str] = mapped_column(String(120), default="")
-    # Store a nickname/reference only; do not store full street address or payment data.
+
 
 class OrderRecord(Base):
     __tablename__ = "orders"
